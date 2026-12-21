@@ -222,6 +222,39 @@ a:hover {
   padding-top: 10px;
 }
 
+.event-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-left: 3px solid #1a56db;
+  border-radius: 4px;
+  background: #eff4ff;
+}
+
+.event-countdown-label {
+  color: #4b5563;
+  font-size: 0.78rem;
+  font-weight: bold;
+}
+
+.event-countdown-values {
+  line-height: 1.5;
+  color: #1f2937;
+  font-size: 0.78rem;
+}
+
+.event-countdown-ended {
+  border-left-color: #9ca3af;
+  background: #f3f4f6;
+}
+
+.event-countdown-ended .event-countdown-label,
+.event-countdown-unavailable .event-countdown-label {
+  color: #6b7280;
+}
+
 /* Buttons */
 .btn-primary,
 .btn-secondary,

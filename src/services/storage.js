@@ -1,4 +1,14 @@
 import { sampleEvents, sampleRegistrations } from '../data/events.js';
+import {
+  EVENT_CAPACITY_ERROR,
+  MAX_EVENT_CAPACITY,
+  SEAT_QUANTITY_ERROR,
+  formatCount,
+  isValidEventCapacity,
+  isValidSeatQuantity,
+  getRemainingSeats,
+} from './capacity.js';
+import { getEventCountdown } from './countdown.js';
 
 export const EVENTS_STORAGE_KEY = 'campus_events_data';
 export const REGISTRATIONS_STORAGE_KEY = 'campus_registrations_data';
@@ -57,7 +67,24 @@ function createUniqueId(prefix, records) {
 }
 
 export function getEvents() {
-  return readCollection(EVENTS_STORAGE_KEY, sampleEvents);
+  const events = readCollection(EVENTS_STORAGE_KEY, sampleEvents);
+  let hasCorrections = false;
+  const correctedEvents = events.map((event) => {
+    const capacityValue =
+      typeof event?.capacity === 'string' && event.capacity.trim()
+        ? Number(event.capacity.trim())
+        : event?.capacity;
+    if (typeof capacityValue === 'number' && capacityValue > MAX_EVENT_CAPACITY) {
+      hasCorrections = true;
+      return { ...event, capacity: MAX_EVENT_CAPACITY };
+    }
+    return event;
+  });
+
+  if (hasCorrections) {
+    writeCollection(EVENTS_STORAGE_KEY, correctedEvents);
+  }
+  return correctedEvents;
 }
 
 export function getEventById(eventId) {
@@ -66,6 +93,10 @@ export function getEventById(eventId) {
 }
 
 export function saveEvent(newEvent) {
+  if (!isValidEventCapacity(newEvent?.capacity)) {
+    return { success: false, message: EVENT_CAPACITY_ERROR };
+  }
+
   const events = getEvents();
   const event = {
     ...newEvent,
@@ -77,6 +108,46 @@ export function saveEvent(newEvent) {
     return { success: false, message: 'Unable to save the event in browser storage.' };
   }
   return { success: true, message: 'Event created successfully.', events: [...events, event], event };
+}
+
+export function updateEvent(eventId, updates) {
+  if (!isValidEventCapacity(updates?.capacity)) {
+    return { success: false, message: EVENT_CAPACITY_ERROR };
+  }
+
+  const events = getEvents();
+  const eventIndex = events.findIndex((event) => event.id === eventId);
+  if (eventIndex === -1) {
+    return { success: false, message: 'The event could not be found.' };
+  }
+
+  const registeredCount = getEventRegistrationCount(eventId);
+  if (Number(updates.capacity) < registeredCount) {
+    return {
+      success: false,
+      message: `Capacity cannot be lower than the ${formatCount(registeredCount)} existing registered seats.`,
+    };
+  }
+
+  const updatedEvent = {
+    ...events[eventIndex],
+    ...updates,
+    id: events[eventIndex].id,
+    capacity: Number(updates.capacity),
+  };
+  const updatedEvents = events.map((event, index) =>
+    index === eventIndex ? updatedEvent : event
+  );
+
+  if (!writeCollection(EVENTS_STORAGE_KEY, updatedEvents)) {
+    return { success: false, message: 'Unable to save the event in browser storage.' };
+  }
+  return {
+    success: true,
+    message: 'Event updated successfully.',
+    events: updatedEvents,
+    event: updatedEvent,
+  };
 }
 
 export function getRegistrations() {
@@ -101,8 +172,37 @@ export function saveRegistration(registrationData) {
     return { success: false, message: 'The event could not be found.' };
   }
 
-  if (getEventRegistrationCount(event.id) >= event.capacity) {
-    return { success: false, message: 'This event is already full.' };
+  if (getEventCountdown(event).status === 'ended') {
+    return {
+      success: false,
+      message: 'Registration Closed - This event has ended.',
+    };
+  }
+
+  if (!isValidEventCapacity(event.capacity)) {
+    return {
+      success: false,
+      message: 'This event has an invalid capacity and cannot accept registrations.',
+    };
+  }
+
+  if (!isValidSeatQuantity(registrationData.quantity)) {
+    return { success: false, message: SEAT_QUANTITY_ERROR };
+  }
+
+  const remainingSeats = getRemainingSeats(
+    event.capacity,
+    getEventRegistrationCount(event.id)
+  );
+  const requestedSeats = Number(registrationData.quantity);
+  if (requestedSeats > remainingSeats) {
+    return {
+      success: false,
+      message:
+        remainingSeats === 0
+          ? 'Event is fully booked.'
+          : `Only ${formatCount(remainingSeats)} seats remain available for this event.`,
+    };
   }
 
   if (isDuplicateRegistration(event.id, registrationData.email, registrationData.rollNumber)) {
@@ -115,6 +215,7 @@ export function saveRegistration(registrationData) {
   const registrations = getRegistrations();
   const registration = {
     ...registrationData,
+    quantity: requestedSeats,
     id: createUniqueId('reg', registrations),
     eventTitle: event.title,
     eventDate: event.date,
@@ -130,5 +231,21 @@ export function saveRegistration(registrationData) {
 
 export function getEventRegistrationCount(eventId) {
   const registrations = getRegistrations();
-  return registrations.filter((reg) => reg.eventId === eventId).length;
+  return registrations
+    .filter((registration) => registration.eventId === eventId)
+    .reduce((total, registration) => total + getRegistrationQuantity(registration), 0);
+}
+
+export function getTotalRegisteredSeats() {
+  return getRegistrations().reduce(
+    (total, registration) => total + getRegistrationQuantity(registration),
+    0
+  );
+}
+
+function getRegistrationQuantity(registration) {
+  if (registration.quantity === undefined) return 1;
+
+  const quantity = Number(registration.quantity);
+  return Number.isFinite(quantity) && quantity > 0 ? Math.ceil(quantity) : 1;
 }

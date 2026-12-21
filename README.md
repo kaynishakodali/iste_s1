@@ -90,6 +90,7 @@ No backend or external API is required.
 └── src/
     ├── components/
     │   ├── EventCard.jsx          # Basic event card display
+    │   ├── EventCountdown.jsx     # Live event start countdown
     │   ├── EventList.jsx          # Renders grid of EventCard items
     │   ├── Navbar.jsx             # Top navigation bar
     │   └── RegistrationForm.jsx   # Validated student registration form
@@ -103,6 +104,10 @@ No backend or external API is required.
     │   ├── OrganizerDashboard.jsx # Event stats, registration summary table, and create-event form
     │   └── Register.jsx           # Event registration page wrapper
     ├── services/
+    │   ├── capacity.js            # Capacity, booking quantity, and number-format rules
+    │   ├── capacity.test.js       # Capacity, booking quantity, and formatting tests
+    │   ├── countdown.js           # Event start parsing and countdown calculations
+    │   ├── countdown.test.js      # Countdown boundary and timer tests
     │   ├── storage.js             # LocalStorage persistence and registration rules
     │   └── storage.test.js        # Storage and registration regression tests
     ├── App.jsx                    # Route definitions and layout wrapper
@@ -121,7 +126,7 @@ The application follows a layered client-side React architecture:
 3. **Component Layer (`src/components/`):** Reusable building blocks (`Navbar`, `EventCard`, `EventList`, `RegistrationForm`) handle presentation and local form inputs.
 4. **Data & Service Layer (`src/data/events.js` & `src/services/storage.js`):**
    - `events.js` holds the initial seed data (`sampleEvents`, `EVENT_CATEGORIES`, `sampleRegistrations`).
-   - `storage.js` seeds localStorage on first read, persists organizer-created events and student registrations, checks duplicate registrations and capacity, and calculates registration counts.
+   - `storage.js` seeds localStorage on first read, persists organizer-created events and student registrations, corrects and persists legacy capacities above 5,000, checks duplicate registrations and seat availability, and counts booked seats.
 
 ---
 
@@ -132,13 +137,13 @@ The application follows a layered client-side React architecture:
 2. **Browse Events (`/events`, `BrowseEvents.jsx`)**
    - Displays all campus events with live search across title, description, venue, and organizer, plus a category filter that can be combined with search.
 3. **Event Details (`/events/:id`, `EventDetails.jsx`)**
-   - Displays event details and live registered/remaining seat counts. Registration is disabled when the event is full; unknown event IDs show a recovery link.
+   - Displays event details, a live start countdown for future events, and live capacity/registered/remaining seat counts. Past events show an ended label, and registration is disabled when full.
 4. **Event Registration (`/register/:id` and `/register`, `Register.jsx`)**
-   - Displays the selected event, validates student details, prevents duplicate/full registrations, and saves successful registrations. The `/register` route lets students choose an available event.
+   - Displays the selected event and capacity, validates student details and a quantity of 1 to 8 seats, prevents duplicate/over-capacity bookings, and saves successful registrations. The `/register` route lets students choose an available event.
 5. **My Registrations (`/my-registrations`, `MyRegistrations.jsx`)**
-   - Lists persisted registrations, displays status, and provides a toggleable details panel and an empty state.
+   - Lists persisted bookings with seat quantities and status, and provides a toggleable details panel and an empty state.
 6. **Organizer Dashboard (`/organizer`, `OrganizerDashboard.jsx`)**
-   - Displays live event and registration totals, a per-event capacity summary, and a validated form for creating persistent events.
+   - Displays live event and registration totals, a per-event capacity summary, and validated forms for creating and editing persistent events. Capacity must be a whole number between 1 and 5,000.
 
 ---
 
@@ -147,9 +152,16 @@ The application follows a layered client-side React architecture:
 - Search events by title, description, venue, or organizer, and combine search with category filters.
 - Seed and persist events and registrations in browser localStorage.
 - Validate student registration fields, reject duplicate email/roll-number registrations for the same event, and enforce event capacity.
-- Create events with required-field, calendar-date, and positive-integer capacity validation.
+- Create events with required-field, calendar-date, and whole-number capacity validation from 1 to 5,000.
+- Edit existing events while enforcing a maximum capacity of 5,000 seats in both the form and storage service.
+- Automatically correct and persist legacy event capacities above 5,000 without changing valid capacities.
+- Limit each booking to 1 to 8 seats and enforce the limit in both the registration form and storage service.
+- Prevent registrations for invalid-capacity events and reject bookings that exceed remaining seats.
+- Display capacity, registration, and seat counts with thousands separators.
 - Calculate registration counts and remaining seats from persisted registrations.
 - Show empty, invalid-event, and full-event states with navigation options.
+- Display a live days/hours/minutes/seconds countdown for events whose full local start date and time are in the future; started/past events never show a countdown.
+- Interpret event date/time strings in the browser's local timezone because the event schema has no timezone field.
 - Support responsive event grids, navigation, forms, and horizontally scrollable dashboard tables.
 
 ---

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRegistrations } from '../services/storage';
+import { formatCount } from '../services/capacity';
 
 function MyRegistrations() {
   const registrations = getRegistrations();
@@ -27,6 +28,7 @@ function MyRegistrations() {
                   <strong>Date:</strong> {reg.eventDate} | <strong>Venue:</strong> {reg.eventVenue}
                 </p>
                 <p>
+                  <strong>Seats booked:</strong> {formatCount(reg.quantity ?? 1)} |{' '}
                   <strong>Status:</strong> {reg.status}
                 </p>
               </div>
@@ -59,6 +61,9 @@ function MyRegistrations() {
           </p>
           <p>
             <strong>Event:</strong> {selectedRegistration.eventTitle}
+          </p>
+          <p>
+            <strong>Seats booked:</strong> {formatCount(selectedRegistration.quantity ?? 1)}
           </p>
           <p>
             <strong>Student Name:</strong> {selectedRegistration.studentName}

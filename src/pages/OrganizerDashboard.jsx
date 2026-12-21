@@ -1,15 +1,25 @@
 import { useState } from 'react';
 import { EVENT_CATEGORIES } from '../data/events';
 import {
+  EVENT_CAPACITY_ERROR,
+  MAX_EVENT_CAPACITY,
+  formatCount,
+  isValidEventCapacity,
+} from '../services/capacity';
+import {
   getEventRegistrationCount,
   getEvents,
-  getRegistrations,
+  getTotalRegisteredSeats,
   saveEvent,
+  updateEvent,
 } from '../services/storage';
 
 function OrganizerDashboard() {
   const [events, setEvents] = useState(() => getEvents());
-  const [registrations, setRegistrations] = useState(() => getRegistrations());
+  const [totalRegisteredSeats, setTotalRegisteredSeats] = useState(() =>
+    getTotalRegisteredSeats()
+  );
+  const [editingEventId, setEditingEventId] = useState(null);
 
   const [newEvent, setNewEvent] = useState({
     title: '',
@@ -31,6 +41,34 @@ function OrganizerDashboard() {
     setNewEvent((prev) => ({ ...prev, [name]: value }));
   };
 
+  const handleEditEvent = (event) => {
+    setEditingEventId(event.id);
+    setNewEvent({
+      ...event,
+      capacity: formatCount(event.capacity).replace(/,/g, ''),
+    });
+    setErrors({});
+    setFormNotice('');
+    setFormSuccess(false);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingEventId(null);
+    setNewEvent({
+      title: '',
+      description: '',
+      category: EVENT_CATEGORIES[0],
+      date: '',
+      time: '',
+      venue: '',
+      organizer: '',
+      capacity: '',
+    });
+    setErrors({});
+    setFormNotice('');
+    setFormSuccess(false);
+  };
+
   const handleCreateEvent = (e) => {
     e.preventDefault();
     const nextErrors = {};
@@ -49,9 +87,8 @@ function OrganizerDashboard() {
         nextErrors.date = 'Enter a valid date.';
       }
     }
-    const capacity = Number(newEvent.capacity);
-    if (!newEvent.capacity || !Number.isInteger(capacity) || capacity <= 0) {
-      nextErrors.capacity = 'Capacity must be a positive whole number.';
+    if (!isValidEventCapacity(newEvent.capacity)) {
+      nextErrors.capacity = EVENT_CAPACITY_ERROR;
     }
 
     setErrors(nextErrors);
@@ -59,7 +96,7 @@ function OrganizerDashboard() {
     setFormSuccess(false);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const result = saveEvent({
+    const eventData = {
       title: newEvent.title.trim(),
       description: newEvent.description.trim(),
       category: newEvent.category,
@@ -67,17 +104,21 @@ function OrganizerDashboard() {
       time: newEvent.time.trim(),
       venue: newEvent.venue.trim(),
       organizer: newEvent.organizer.trim(),
-      capacity,
-    });
+      capacity: Number(newEvent.capacity),
+    };
+    const result = editingEventId
+      ? updateEvent(editingEventId, eventData)
+      : saveEvent(eventData);
     if (!result.success) {
       setFormNotice(result.message);
       return;
     }
 
     setEvents(result.events);
-    setRegistrations(getRegistrations());
+    setTotalRegisteredSeats(getTotalRegisteredSeats());
     setFormSuccess(true);
     setFormNotice(result.message);
+    setEditingEventId(null);
     setNewEvent({
       title: '',
       description: '',
@@ -93,17 +134,17 @@ function OrganizerDashboard() {
   return (
     <div className="page-container">
       <h1>Organizer Dashboard</h1>
-      <p>Overview of campus events and basic event creation layout.</p>
+      <p>Manage campus events and review registration capacity.</p>
 
       {/* Summary Statistics */}
       <div className="stats-grid">
         <div className="stat-box">
           <h3>Total Events</h3>
-          <p className="stat-number">{events.length}</p>
+          <p className="stat-number">{formatCount(events.length)}</p>
         </div>
         <div className="stat-box">
-          <h3>Total Registrations</h3>
-          <p className="stat-number">{registrations.length}</p>
+          <h3>Total Seats Registered</h3>
+          <p className="stat-number">{formatCount(totalRegisteredSeats)}</p>
         </div>
       </div>
 
@@ -117,8 +158,9 @@ function OrganizerDashboard() {
               <th>Event Title</th>
               <th>Category</th>
               <th>Date</th>
-              <th>Registrations</th>
+              <th>Seats Registered</th>
               <th>Capacity</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -127,8 +169,17 @@ function OrganizerDashboard() {
                 <td>{event.title}</td>
                 <td>{event.category}</td>
                 <td>{event.date}</td>
-                <td>{getEventRegistrationCount(event.id)}</td>
-                <td>{event.capacity}</td>
+                <td>{formatCount(getEventRegistrationCount(event.id))}</td>
+                <td>{formatCount(event.capacity)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => handleEditEvent(event)}
+                  >
+                    Edit
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -136,9 +187,9 @@ function OrganizerDashboard() {
         </div>
       </section>
 
-      {/* Basic Event Creation Form Layout */}
+      {/* Event creation and editing form */}
       <section className="section-block">
-        <h2>Create New Event</h2>
+        <h2>{editingEventId ? 'Edit Event' : 'Create New Event'}</h2>
         <form className="basic-form" onSubmit={handleCreateEvent} noValidate>
           <div className="form-group">
             <label htmlFor="title">Event Title</label>
@@ -242,13 +293,43 @@ function OrganizerDashboard() {
               value={newEvent.capacity}
               onChange={handleChange}
               placeholder="e.g., 100"
+              required
+              min="1"
+              max={MAX_EVENT_CAPACITY}
+              step="1"
             />
+            <span>Maximum allowed capacity: {formatCount(MAX_EVENT_CAPACITY)} seats.</span>
+            {editingEventId &&
+              !isValidEventCapacity(
+                events.find((event) => event.id === editingEventId)?.capacity
+              ) &&
+              !errors.capacity && (
+                <span className="field-error">
+                  This saved event has an invalid capacity. Set it between 1 and{' '}
+                  {formatCount(MAX_EVENT_CAPACITY)} before saving.
+                </span>
+              )}
             {errors.capacity && <span className="field-error">{errors.capacity}</span>}
+            {editingEventId &&
+              !errors.capacity &&
+              isValidEventCapacity(newEvent.capacity) &&
+              Number(newEvent.capacity) <
+                getEventRegistrationCount(editingEventId) && (
+                <span className="field-error">
+                  Capacity cannot be lower than the{' '}
+                  {formatCount(getEventRegistrationCount(editingEventId))} existing registered seats.
+                </span>
+              )}
           </div>
 
           <button type="submit" className="btn-primary">
-            Create Event
+            {editingEventId ? 'Save Changes' : 'Create Event'}
           </button>
+          {editingEventId && (
+            <button type="button" className="btn-secondary" onClick={handleCancelEdit}>
+              Cancel
+            </button>
+          )}
 
           {formNotice && (
             <p className={formSuccess ? 'success-notice' : 'error-notice'} role="status">

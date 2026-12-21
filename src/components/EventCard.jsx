@@ -1,10 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin, User } from 'lucide-react';
+import EventCountdown from './EventCountdown';
+import {
+  formatCount,
+  getRemainingSeats,
+  isValidEventCapacity,
+} from '../services/capacity';
 import { getEventRegistrationCount } from '../services/storage';
 
 function EventCard({ event }) {
   const registeredCount = getEventRegistrationCount(event.id);
-  const remainingSeats = Math.max(0, event.capacity - registeredCount);
+  const remainingSeats = getRemainingSeats(event.capacity, registeredCount);
+  const validCapacity = isValidEventCapacity(event.capacity);
   const shortDescription =
     event.description.length > 100
       ? `${event.description.slice(0, 100)}...`
@@ -34,9 +41,17 @@ function EventCard({ event }) {
           </p>
         </div>
 
+        <EventCountdown event={event} />
+
         <div className="event-card-actions">
           <p className="seat-status">
-            {remainingSeats === 0 ? 'Event full' : `${remainingSeats} seats remaining`}
+            {!validCapacity
+              ? 'Capacity needs correction'
+              : `${formatCount(event.capacity)} seats capacity · ${
+                  remainingSeats === 0
+                    ? 'Event is fully booked'
+                    : `${formatCount(remainingSeats)} seats remaining`
+                }`}
           </p>
           <Link to={`/events/${event.id}`} className="btn-link">
             View Details

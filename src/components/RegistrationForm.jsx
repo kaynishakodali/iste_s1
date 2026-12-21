@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saveRegistration } from '../services/storage';
+import {
+  MAX_SEATS_PER_REGISTRATION,
+  SEAT_QUANTITY_ERROR,
+  isValidSeatQuantity,
+} from '../services/capacity';
 
 function RegistrationForm({ event }) {
   const navigate = useNavigate();
@@ -10,6 +15,7 @@ function RegistrationForm({ event }) {
     rollNumber: '',
     department: '',
     yearOfStudy: '1st Year',
+    quantity: '1',
   });
 
   const [errors, setErrors] = useState({});
@@ -30,6 +36,9 @@ function RegistrationForm({ event }) {
     }
     if (!formData.rollNumber.trim()) nextErrors.rollNumber = 'Roll number is required.';
     if (!formData.department.trim()) nextErrors.department = 'Department is required.';
+    if (!isValidSeatQuantity(formData.quantity)) {
+      nextErrors.quantity = SEAT_QUANTITY_ERROR;
+    }
 
     setErrors(nextErrors);
     setStatusMessage('');
@@ -42,6 +51,7 @@ function RegistrationForm({ event }) {
       rollNumber: formData.rollNumber.trim(),
       department: formData.department.trim(),
       yearOfStudy: formData.yearOfStudy,
+      quantity: Number(formData.quantity),
     });
 
     if (!result.success) {
@@ -118,6 +128,25 @@ function RegistrationForm({ event }) {
           <option value="3rd Year">3rd Year</option>
           <option value="4th Year">4th Year</option>
         </select>
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="quantity">Seats to register</label>
+        <input
+          id="quantity"
+          type="number"
+          name="quantity"
+          required
+          min="1"
+          max={MAX_SEATS_PER_REGISTRATION}
+          step="1"
+          value={formData.quantity}
+          onChange={handleChange}
+        />
+        <span>
+          Maximum {MAX_SEATS_PER_REGISTRATION} seats per booking.
+        </span>
+        {errors.quantity && <span className="field-error">{errors.quantity}</span>}
       </div>
 
       <button type="submit" className="btn-primary">
