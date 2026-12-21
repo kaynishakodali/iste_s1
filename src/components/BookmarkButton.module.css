@@ -11,17 +11,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d5e0d9;
   border-radius: 50%;
   background: #ffffff;
-  color: #4b5563;
+  color: #485e55;
   cursor: pointer;
   transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
 .button:hover {
-  color: #1a56db;
-  border-color: #1a56db;
+  color: #26734f;
+  border-color: #74bf93;
 }
 
 .button:focus-visible {
@@ -30,9 +30,9 @@
 }
 
 .bookmarked {
-  color: #1a56db;
-  background: #e8efff;
-  border-color: #1a56db;
+  color: #26734f;
+  background: #e0f5e8;
+  border-color: #80c99b;
 }
 
 .cardImage {

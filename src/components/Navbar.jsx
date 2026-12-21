@@ -1,16 +1,21 @@
 import { NavLink } from 'react-router-dom';
-import { Calendar } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 
 function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
         <NavLink to="/" end className="navbar-brand">
-          <Calendar size={20} />
-          <span>Campus Event Management System</span>
+          <span className="navbar-brand-mark">
+            <CalendarDays size={21} aria-hidden="true" />
+          </span>
+          <span className="navbar-brand-copy">
+            <strong>Campus Pulse</strong>
+            <small>EVENTS · PEOPLE · IDEAS</small>
+          </span>
         </NavLink>
 
-        <nav className="navbar-links">
+        <nav className="navbar-links" aria-label="Main navigation">
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/events">Browse Events</NavLink>
           <NavLink to="/my-bookmarks">My Bookmarks</NavLink>

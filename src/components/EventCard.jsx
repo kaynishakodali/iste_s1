@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, User } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Clock3, MapPin } from 'lucide-react';
 import BookmarkButton from './BookmarkButton';
-import bookmarkStyles from './BookmarkButton.module.css';
+import EventImage from './EventImage';
 import EventCountdown from './EventCountdown';
 import {
   formatCount,
@@ -20,33 +20,39 @@ function EventCard({ event }) {
       : event.description;
 
   return (
-    <div className="event-card">
-      {/* Placeholder banner instead of real event image */}
-      <div className={`event-image-placeholder ${bookmarkStyles.cardImage}`}>
-        <span>Event Image Placeholder</span>
-        <BookmarkButton event={event} className={bookmarkStyles.cardControl} />
+    <article className="event-card">
+      <div className="event-card-media">
+        <EventImage
+          key={event.id}
+          event={event}
+          alt={`Campus event photography for ${event.title}`}
+          className="event-card-image"
+        />
+        <div className="event-card-image-shade" aria-hidden="true" />
+        <span className="event-category-badge">{event.category}</span>
+        <BookmarkButton event={event} className="event-card-bookmark" />
+        <span className="event-date-badge">
+          <CalendarDays size={14} aria-hidden="true" />
+          {event.date}
+        </span>
       </div>
 
       <div className="event-card-body">
-        <span className="event-category">{event.category}</span>
         <h3>{event.title}</h3>
         <p className="event-description">{shortDescription}</p>
 
         <div className="event-meta">
           <p>
-            <Calendar size={14} /> <strong>Date:</strong> {event.date}
+            <Clock3 size={15} aria-hidden="true" />
+            <span>{event.time}</span>
           </p>
           <p>
-            <MapPin size={14} /> <strong>Venue:</strong> {event.venue}
-          </p>
-          <p>
-            <User size={14} /> <strong>Organizer:</strong> {event.organizer}
+            <MapPin size={15} aria-hidden="true" />
+            <span>{event.venue}</span>
           </p>
         </div>
 
-        <EventCountdown event={event} />
-
-        <div className="event-card-actions">
+        <div className="event-card-status">
           <p className="seat-status">
             {!validCapacity
               ? 'Capacity needs correction'
@@ -56,12 +62,17 @@ function EventCard({ event }) {
                     : `${formatCount(remainingSeats)} seats remaining`
                 }`}
           </p>
-          <Link to={`/events/${event.id}`} className="btn-link">
-            View Details
+        </div>
+        <EventCountdown event={event} />
+
+        <div className="event-card-actions">
+          <Link to={`/events/${event.id}`} className="btn-link event-card-link">
+            <span>View Details</span>
+            <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 

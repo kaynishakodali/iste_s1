@@ -40,7 +40,7 @@ function Register() {
 
   if (!event) {
     return (
-      <div className="page-container">
+      <div className="page-container registration-page">
         <h1>Event Registration</h1>
         {id ? (
           <>
@@ -72,7 +72,7 @@ function Register() {
   }
 
   return (
-    <div className="page-container">
+    <div className="page-container registration-page">
       <Link to={`/events/${event.id}`} className="back-link">
         &larr; Back to Event Details
       </Link>

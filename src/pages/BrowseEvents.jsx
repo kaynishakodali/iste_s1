@@ -7,7 +7,7 @@ import { getEvents } from '../services/storage';
 
 function BrowseEvents() {
   const [searchParams] = useSearchParams();
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('q') || '');
   const [selectedCategory, setSelectedCategory] = useState(
     EVENT_CATEGORIES.includes(searchParams.get('category'))
       ? searchParams.get('category')
@@ -29,9 +29,12 @@ function BrowseEvents() {
   });
 
   return (
-    <div className="page-container">
-      <h1>Browse Events</h1>
-      <p>Explore upcoming campus events across all departments and clubs.</p>
+    <div className="page-container browse-page">
+      <header className="page-heading">
+        <p className="eyebrow">THE CAMPUS CALENDAR</p>
+        <h1>Find your next thing.</h1>
+        <p>Explore the talks, workshops, performances and competitions happening around campus.</p>
+      </header>
 
       <div className="filter-bar">
         <div className="search-box">
@@ -58,6 +61,11 @@ function BrowseEvents() {
           ))}
         </select>
       </div>
+      <p className="results-count" aria-live="polite">
+        Showing <strong>{displayedEvents.length}</strong>{' '}
+        {displayedEvents.length === 1 ? 'event' : 'events'}
+        {selectedCategory !== 'All' && ` in ${selectedCategory}`}
+      </p>
 
       <EventList
         events={displayedEvents}

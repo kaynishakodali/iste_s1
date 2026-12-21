@@ -132,7 +132,7 @@ function OrganizerDashboard() {
   };
 
   return (
-    <div className="page-container">
+    <div className="page-container organizer-page">
       <h1>Organizer Dashboard</h1>
       <p>Manage campus events and review registration capacity.</p>
 
@@ -164,7 +164,16 @@ function OrganizerDashboard() {
             </tr>
           </thead>
           <tbody>
-            {events.map((event) => (
+            {events.length === 0 ? (
+              <tr>
+                <td colSpan={6}>
+                  <div className="organizer-empty-row">
+                    <strong>No events published yet.</strong>
+                    <span>Create your first campus event using the form below.</span>
+                  </div>
+                </td>
+              </tr>
+            ) : events.map((event) => (
               <tr key={event.id}>
                 <td>{event.title}</td>
                 <td>{event.category}</td>

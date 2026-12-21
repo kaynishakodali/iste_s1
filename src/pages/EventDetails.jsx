@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Calendar, Clock, MapPin, User, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  Clock3,
+  MapPin,
+  UserRound,
+  UsersRound,
+} from 'lucide-react';
 import BookmarkButton from '../components/BookmarkButton';
 import EventCountdown from '../components/EventCountdown';
+import EventImage from '../components/EventImage';
 import { getEventCountdown } from '../services/countdown';
 import {
   formatCount,
@@ -35,41 +42,74 @@ function EventDetails() {
   const isFull = eventEnded || !validCapacity || remainingSeats === 0;
 
   return (
-    <div className="page-container">
+    <div className="page-container event-details-page">
       <Link to="/events" className="back-link">
         &larr; Back to Events
       </Link>
 
-      <div className="details-box">
-        <span className="event-category">{event.category}</span>
-        <h1>{event.title}</h1>
-        <p className="details-description">{event.description}</p>
-        <BookmarkButton event={event} />
-        <EventCountdown event={event} onStatusChange={setCountdownStatus} />
-
-        <div className="details-info">
-          <p>
-            <Calendar size={16} /> <strong>Date:</strong> {event.date}
-          </p>
-          <p>
-            <Clock size={16} /> <strong>Time:</strong> {event.time}
-          </p>
-          <p>
-            <MapPin size={16} /> <strong>Venue:</strong> {event.venue}
-          </p>
-          <p>
-            <User size={16} /> <strong>Organizer:</strong> {event.organizer}
-          </p>
-          <p>
-            <Users size={16} /> <strong>Capacity:</strong> {formatCount(event.capacity)} seats
-          </p>
-          <p>
-            <strong>Registration Info:</strong> {formatCount(registrationCount)} registered /{' '}
-            {formatCount(remainingSeats)} seats remaining
+      <section className="event-detail-hero">
+        <EventImage
+          key={event.id}
+          event={event}
+          alt={`Event photography for ${event.title}`}
+          className="event-detail-image"
+          loading="eager"
+        />
+        <div className="event-detail-shade" aria-hidden="true" />
+        <div className="event-detail-title">
+          <span className="event-category-badge">{event.category}</span>
+          <p className="eyebrow">CAMPUS EVENT</p>
+          <h1>{event.title}</h1>
+          <p className="event-detail-date">
+            <CalendarDays size={17} aria-hidden="true" /> {event.date}
+            <span aria-hidden="true">·</span>
+            <Clock3 size={17} aria-hidden="true" /> {event.time}
           </p>
         </div>
+        <BookmarkButton event={event} className="event-detail-bookmark" />
+      </section>
 
-        <div className="details-actions">
+      <div className="event-detail-grid">
+        <section className="event-about-card">
+          <p className="eyebrow">THE EXPERIENCE</p>
+          <h2>About this event</h2>
+          <p className="details-description">{event.description}</p>
+
+          <div className="event-facts-grid">
+            <div className="event-fact">
+              <span className="event-fact-icon"><CalendarDays size={19} aria-hidden="true" /></span>
+              <span className="event-fact-label">Date</span>
+              <strong>{event.date}</strong>
+            </div>
+            <div className="event-fact">
+              <span className="event-fact-icon"><Clock3 size={19} aria-hidden="true" /></span>
+              <span className="event-fact-label">Time</span>
+              <strong>{event.time}</strong>
+            </div>
+            <div className="event-fact">
+              <span className="event-fact-icon"><MapPin size={19} aria-hidden="true" /></span>
+              <span className="event-fact-label">Venue</span>
+              <strong>{event.venue}</strong>
+            </div>
+            <div className="event-fact">
+              <span className="event-fact-icon"><UserRound size={19} aria-hidden="true" /></span>
+              <span className="event-fact-label">Hosted by</span>
+              <strong>{event.organizer}</strong>
+            </div>
+          </div>
+        </section>
+
+        <aside className="event-registration-card">
+          <p className="eyebrow">YOUR NEXT CAMPUS MOMENT</p>
+          <h2>Save your seat.</h2>
+          <EventCountdown event={event} onStatusChange={setCountdownStatus} />
+          <div className="registration-seat-stats">
+            <div><span>Capacity</span><strong>{formatCount(event.capacity)}</strong></div>
+            <div><span>Registered</span><strong>{formatCount(registrationCount)}</strong></div>
+            <div><span>Seats left</span><strong>{formatCount(remainingSeats)}</strong></div>
+          </div>
+
+          <div className="details-actions">
           {eventEnded ? (
             <>
               <button type="button" className="btn-primary" disabled>
@@ -86,7 +126,11 @@ function EventDetails() {
               Register for Event
             </Link>
           )}
-        </div>
+          </div>
+          <p className="registration-limit-note">
+            Book up to 8 seats per person. Capacity is limited to {formatCount(event.capacity)}.
+          </p>
+        </aside>
       </div>
     </div>
   );

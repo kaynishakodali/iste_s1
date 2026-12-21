@@ -35,12 +35,12 @@ College event information is currently scattered across WhatsApp groups, social 
 - **React** (UI components and state management)
 - **Vite** (Development server and production bundler)
 - **JavaScript (ES6+)**
-- **CSS** (Responsive layouts and form/table styling in `src/index.css`)
+- **CSS** (Responsive design system in `src/theme.css`, with existing component and form styles in `src/index.css`)
 - **React Router (`react-router-dom`)** (Client-side multi-page navigation)
 - **LocalStorage** (Browser-based data persistence)
 - **Lucide React (`lucide-react`)** (Lightweight UI icons)
 
-No backend or external API is required.
+No backend or event API is required. Event photography is loaded from the Unsplash image CDN, with category-image and local UI fallbacks if an image cannot be loaded.
 
 ---
 
@@ -89,14 +89,16 @@ No backend or external API is required.
 ├── README.md
 └── src/
     ├── components/
-    │   ├── EventCard.jsx          # Basic event card display
+    │   ├── EventCard.jsx          # Photo-led event card with availability and countdown
     │   ├── EventCountdown.jsx     # Live event start countdown
+    │   ├── EventImage.jsx         # Accessible event image with category and UI fallbacks
     │   ├── EventList.jsx          # Renders grid of EventCard items
     │   ├── BookmarkButton.jsx     # Persistent event bookmark control
     │   ├── BookmarkButton.module.css # Bookmark control and card positioning styles
     │   ├── Navbar.jsx             # Top navigation bar
     │   └── RegistrationForm.jsx   # Validated student registration form
     ├── data/
+    │   ├── eventImages.js         # Verified campus-event image URLs and category fallbacks
     │   └── events.js              # Sample college events, categories, and sample registrations
     ├── pages/
     │   ├── BrowseEvents.jsx       # Event catalog with search input and category dropdown
@@ -118,7 +120,8 @@ No backend or external API is required.
     │   └── storage.test.js        # Storage and registration regression tests
     ├── App.jsx                    # Route definitions and layout wrapper
     ├── main.jsx                   # React application entry point
-    └── index.css                  # Responsive application styles
+    ├── index.css                  # Existing component, form, and table styles
+    └── theme.css                  # Campus Pulse visual design system and responsive layouts
 ```
 
 ---
@@ -138,8 +141,8 @@ The application follows a layered client-side React architecture:
 
 ## 10. Description of Every Page
 
-1. **Home Dashboard (`/`, `Home.jsx`)**
-   - Displays the application introduction, quick navigation links, category links, and the three most recently added events.
+1. **Home (`/`, `Home.jsx`)**
+   - Introduces Campus Pulse with event search, category shortcuts, a featured upcoming event, and a selection of upcoming events.
 2. **Browse Events (`/events`, `BrowseEvents.jsx`)**
    - Displays all campus events with live search across title, description, venue, and organizer, plus a category filter that can be combined with search.
 3. **Event Details (`/events/:id`, `EventDetails.jsx`)**
@@ -177,7 +180,7 @@ The application follows a layered client-side React architecture:
 
 ## 12. Event Data Structure
 
-Each event object in `src/data/events.js` follows this schema:
+Each event object in `src/data/events.js` follows this schema. `imageUrl` is optional for organizer-created events; cards use a category photo fallback if it is omitted.
 
 ```js
 {
@@ -185,13 +188,18 @@ Each event object in `src/data/events.js` follows this schema:
   title: "AI & Cloud Computing Symposium",
   description: "Full description of the event...",
   category: "Technical",
-  date: "2026-03-15",
+  date: "2027-03-15",
   time: "10:00 AM - 04:00 PM",
   venue: "Main Auditorium, Block A",
   organizer: "ACM Student Chapter",
-  capacity: 150
+  capacity: 150,
+  imageUrl: "https://images.unsplash.com/..."
 }
 ```
+
+Seed event dates are in 2027 so a fresh install has upcoming events to discover. Existing browser-stored events are not overwritten when the sample dates change.
+
+The sample events use distinct campus-relevant images from Unsplash. `EventImage` tries the event image, then a category image, and finally a styled icon fallback; images use descriptive alt text and are cropped without stretching.
 
 Supported categories (`EVENT_CATEGORIES`):
 - `Technical`

@@ -8,7 +8,7 @@ function MyRegistrations() {
   const [selectedRegistration, setSelectedRegistration] = useState(null);
 
   return (
-    <div className="page-container">
+    <div className="page-container registrations-page">
       <h1>My Registrations</h1>
       <p>View your registered campus events and registration status.</p>
 
