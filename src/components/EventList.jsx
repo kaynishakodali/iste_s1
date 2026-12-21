@@ -1,9 +1,16 @@
 import EventCard from './EventCard';
 
+import { Link } from 'react-router-dom';
+
 function EventList({ events }) {
-  // TODO (Team Member 1): Implement proper empty state UI and error handling when no events match search/filter
   if (!events || events.length === 0) {
-    return <p>No events to display.</p>;
+    return (
+      <div className="empty-state">
+        <h3>No events found</h3>
+        <p>Try another search term or category.</p>
+        <Link to="/events" className="btn-secondary">Browse all events</Link>
+      </div>
+    );
   }
 
   return (

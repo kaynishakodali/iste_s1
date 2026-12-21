@@ -1,19 +1,32 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import EventList from '../components/EventList';
 import { EVENT_CATEGORIES } from '../data/events';
 import { getEvents } from '../services/storage';
 
 function BrowseEvents() {
+  const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState(
+    EVENT_CATEGORIES.includes(searchParams.get('category'))
+      ? searchParams.get('category')
+      : 'All'
+  );
 
   const events = getEvents();
 
-  // TODO (Team Member 1): Implement search filtering across event title, description, venue, and organizer.
-  // TODO (Team Member 1): Implement category filtering when selectedCategory !== 'All'.
-  // Currently, all events are returned unfiltered as a starter placeholder.
-  const displayedEvents = events;
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const displayedEvents = events.filter((event) => {
+    const matchesCategory =
+      selectedCategory === 'All' || event.category === selectedCategory;
+    const matchesSearch =
+      !normalizedSearch ||
+      [event.title, event.description, event.venue, event.organizer].some((value) =>
+        String(value).toLowerCase().includes(normalizedSearch)
+      );
+    return matchesCategory && matchesSearch;
+  });
 
   return (
     <div className="page-container">
@@ -27,7 +40,7 @@ function BrowseEvents() {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search events... (TODO: filter not connected)"
+            placeholder="Search events..."
             aria-label="Search events"
           />
         </div>
@@ -37,7 +50,7 @@ function BrowseEvents() {
           onChange={(e) => setSelectedCategory(e.target.value)}
           aria-label="Filter by category"
         >
-          <option value="All">All Categories (TODO: filter not connected)</option>
+          <option value="All">All Categories</option>
           {EVENT_CATEGORIES.map((category) => (
             <option key={category} value={category}>
               {category}
