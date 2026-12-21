@@ -1,14 +1,19 @@
+import { Link } from 'react-router-dom';
 import EventCard from './EventCard';
 
-import { Link } from 'react-router-dom';
-
-function EventList({ events }) {
+function EventList({ events, onResetFilters }) {
   if (!events || events.length === 0) {
     return (
       <div className="empty-state">
         <h3>No events found</h3>
         <p>Try another search term or category.</p>
-        <Link to="/events" className="btn-secondary">Browse all events</Link>
+        {onResetFilters ? (
+          <button type="button" className="btn-secondary" onClick={onResetFilters}>
+            Clear search and filters
+          </button>
+        ) : (
+          <Link to="/events" className="btn-secondary">Browse all events</Link>
+        )}
       </div>
     );
   }

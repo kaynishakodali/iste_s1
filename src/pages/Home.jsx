@@ -5,7 +5,7 @@ import { getEvents } from '../services/storage';
 
 function Home() {
   const allEvents = getEvents();
-  const upcomingEvents = allEvents.slice(0, 3);
+  const recentEvents = allEvents.slice(-3).reverse();
 
   return (
     <div className="page-container">
@@ -38,10 +38,10 @@ function Home() {
 
       <section className="section-block">
         <div className="section-header">
-          <h2>Upcoming Events</h2>
+          <h2>Recent Events</h2>
           <Link to="/events">View all events</Link>
         </div>
-        <EventList events={upcomingEvents} />
+        <EventList events={recentEvents} />
       </section>
     </div>
   );

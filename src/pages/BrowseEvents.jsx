@@ -59,7 +59,13 @@ function BrowseEvents() {
         </select>
       </div>
 
-      <EventList events={displayedEvents} />
+      <EventList
+        events={displayedEvents}
+        onResetFilters={() => {
+          setSearchTerm('');
+          setSelectedCategory('All');
+        }}
+      />
     </div>
   );
 }
