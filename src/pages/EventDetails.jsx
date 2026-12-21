@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Calendar, Clock, MapPin, User, Users } from 'lucide-react';
+import BookmarkButton from '../components/BookmarkButton';
 import EventCountdown from '../components/EventCountdown';
 import { getEventCountdown } from '../services/countdown';
 import {
@@ -43,6 +44,7 @@ function EventDetails() {
         <span className="event-category">{event.category}</span>
         <h1>{event.title}</h1>
         <p className="details-description">{event.description}</p>
+        <BookmarkButton event={event} />
         <EventCountdown event={event} onStatusChange={setCountdownStatus} />
 
         <div className="details-info">

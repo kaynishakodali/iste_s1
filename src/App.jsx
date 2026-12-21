@@ -4,6 +4,7 @@ import Home from './pages/Home';
 import BrowseEvents from './pages/BrowseEvents';
 import EventDetails from './pages/EventDetails';
 import Register from './pages/Register';
+import MyBookmarks from './pages/MyBookmarks';
 import MyRegistrations from './pages/MyRegistrations';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 
@@ -19,6 +20,7 @@ function App() {
             <Route path="/events/:id" element={<EventDetails />} />
             <Route path="/register" element={<Register />} />
             <Route path="/register/:id" element={<Register />} />
+            <Route path="/my-bookmarks" element={<MyBookmarks />} />
             <Route path="/my-registrations" element={<MyRegistrations />} />
             <Route path="/organizer" element={<OrganizerDashboard />} />
           </Routes>

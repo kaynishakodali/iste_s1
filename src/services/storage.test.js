@@ -1,15 +1,22 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import {
+  BOOKMARKS_STORAGE_KEY,
   EVENTS_STORAGE_KEY,
   REGISTRATIONS_STORAGE_KEY,
+  addBookmark,
+  getBookmarkedEventIds,
+  getBookmarkedEvents,
+  getEventById,
   getEventRegistrationCount,
   getEvents,
   getRegistrations,
   getTotalRegisteredSeats,
   isDuplicateRegistration,
+  removeBookmark,
   saveEvent,
   saveRegistration,
+  subscribeToBookmarks,
   updateEvent,
 } from './storage.js';
 import { sampleEvents, sampleRegistrations } from '../data/events.js';
@@ -85,6 +92,99 @@ test('recovers malformed persisted JSON with sample data', () => {
     console.error = originalError;
   }
   assert.deepEqual(JSON.parse(storedValues.get(EVENTS_STORAGE_KEY)), sampleEvents);
+});
+
+test('adds bookmarks once and persists them for later reads', () => {
+  const events = sampleEvents.slice(0, 1);
+  storedValues.set(EVENTS_STORAGE_KEY, JSON.stringify(events));
+
+  assert.equal(addBookmark(events[0].id).success, true);
+  assert.equal(addBookmark(events[0].id).success, true);
+  assert.deepEqual(getBookmarkedEventIds(), [events[0].id]);
+  assert.deepEqual(
+    JSON.parse(storedValues.get(BOOKMARKS_STORAGE_KEY)),
+    [events[0].id]
+  );
+  assert.deepEqual(getBookmarkedEvents(), events);
+});
+
+test('removes a bookmark without deleting its event or changing registrations', () => {
+  const event = { ...sampleEvents[0], capacity: 75 };
+  const registrations = [
+    { id: 'existing-registration', eventId: event.id, quantity: 2 },
+  ];
+  storedValues.set(EVENTS_STORAGE_KEY, JSON.stringify([event]));
+  storedValues.set(REGISTRATIONS_STORAGE_KEY, JSON.stringify(registrations));
+  assert.equal(addBookmark(event.id).success, true);
+
+  const eventDataBeforeRemoval = storedValues.get(EVENTS_STORAGE_KEY);
+  const registrationsBeforeRemoval = storedValues.get(REGISTRATIONS_STORAGE_KEY);
+  assert.equal(removeBookmark(event.id).success, true);
+
+  assert.deepEqual(getBookmarkedEventIds(), []);
+  assert.deepEqual(JSON.parse(storedValues.get(EVENTS_STORAGE_KEY)), [event]);
+  assert.equal(storedValues.get(EVENTS_STORAGE_KEY), eventDataBeforeRemoval);
+  assert.equal(storedValues.get(REGISTRATIONS_STORAGE_KEY), registrationsBeforeRemoval);
+  assert.equal(getEventRegistrationCount(event.id), 2);
+  assert.equal(getEventById(event.id).capacity, 75);
+});
+
+test('bookmarks multiple different event IDs without replacing each other', () => {
+  const events = sampleEvents.slice(0, 3);
+  storedValues.set(EVENTS_STORAGE_KEY, JSON.stringify(events));
+
+  for (const event of events) assert.equal(addBookmark(event.id).success, true);
+
+  assert.deepEqual(
+    getBookmarkedEventIds(),
+    events.map((event) => event.id)
+  );
+});
+
+test('recovers missing and malformed bookmark storage safely', () => {
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    assert.deepEqual(getBookmarkedEventIds(), []);
+    assert.equal(storedValues.get(BOOKMARKS_STORAGE_KEY), '[]');
+
+    storedValues.set(BOOKMARKS_STORAGE_KEY, '{invalid json');
+    assert.deepEqual(getBookmarkedEventIds(), []);
+    assert.equal(storedValues.get(BOOKMARKS_STORAGE_KEY), '[]');
+  } finally {
+    console.error = originalError;
+  }
+});
+
+test('removes duplicate, invalid, and stale event IDs from persisted bookmarks', () => {
+  const event = sampleEvents[0];
+  storedValues.set(EVENTS_STORAGE_KEY, JSON.stringify([event]));
+  storedValues.set(
+    BOOKMARKS_STORAGE_KEY,
+    JSON.stringify([event.id, 'deleted-event', event.id, null])
+  );
+
+  assert.deepEqual(getBookmarkedEventIds(), [event.id]);
+  assert.deepEqual(
+    JSON.parse(storedValues.get(BOOKMARKS_STORAGE_KEY)),
+    [event.id]
+  );
+});
+
+test('notifies mounted bookmark views when bookmarks change', () => {
+  const event = sampleEvents[0];
+  storedValues.set(EVENTS_STORAGE_KEY, JSON.stringify([event]));
+  let notifications = 0;
+  const unsubscribe = subscribeToBookmarks(() => {
+    notifications += 1;
+  });
+
+  addBookmark(event.id);
+  removeBookmark(event.id);
+  unsubscribe();
+  addBookmark(event.id);
+
+  assert.equal(notifications, 2);
 });
 
 test('creates distinct event IDs when events are saved in the same millisecond', () => {

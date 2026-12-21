@@ -13,6 +13,7 @@ function Navbar() {
         <nav className="navbar-links">
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/events">Browse Events</NavLink>
+          <NavLink to="/my-bookmarks">My Bookmarks</NavLink>
           <NavLink to="/my-registrations">My Registrations</NavLink>
           <NavLink to="/organizer">Organizer Dashboard</NavLink>
         </nav>

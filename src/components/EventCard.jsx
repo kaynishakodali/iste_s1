@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, MapPin, User } from 'lucide-react';
+import BookmarkButton from './BookmarkButton';
+import bookmarkStyles from './BookmarkButton.module.css';
 import EventCountdown from './EventCountdown';
 import {
   formatCount,
@@ -20,8 +22,9 @@ function EventCard({ event }) {
   return (
     <div className="event-card">
       {/* Placeholder banner instead of real event image */}
-      <div className="event-image-placeholder">
+      <div className={`event-image-placeholder ${bookmarkStyles.cardImage}`}>
         <span>Event Image Placeholder</span>
+        <BookmarkButton event={event} className={bookmarkStyles.cardControl} />
       </div>
 
       <div className="event-card-body">

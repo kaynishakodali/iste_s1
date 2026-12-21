@@ -92,6 +92,8 @@ No backend or external API is required.
     │   ├── EventCard.jsx          # Basic event card display
     │   ├── EventCountdown.jsx     # Live event start countdown
     │   ├── EventList.jsx          # Renders grid of EventCard items
+    │   ├── BookmarkButton.jsx     # Persistent event bookmark control
+    │   ├── BookmarkButton.module.css # Bookmark control and card positioning styles
     │   ├── Navbar.jsx             # Top navigation bar
     │   └── RegistrationForm.jsx   # Validated student registration form
     ├── data/
@@ -100,15 +102,19 @@ No backend or external API is required.
     │   ├── BrowseEvents.jsx       # Event catalog with search input and category dropdown
     │   ├── EventDetails.jsx       # Full details view for a single event
     │   ├── Home.jsx               # Home dashboard with categories and upcoming events
+    │   ├── MyBookmarks.jsx        # Persisted bookmarked events
+    │   ├── MyBookmarks.module.css # Bookmarks empty-state styles
     │   ├── MyRegistrations.jsx    # List and details view of student registrations
     │   ├── OrganizerDashboard.jsx # Event stats, registration summary table, and create-event form
     │   └── Register.jsx           # Event registration page wrapper
+    ├── hooks/
+    │   └── useBookmarks.js        # Synchronizes bookmark state across components
     ├── services/
     │   ├── capacity.js            # Capacity, booking quantity, and number-format rules
     │   ├── capacity.test.js       # Capacity, booking quantity, and formatting tests
     │   ├── countdown.js           # Event start parsing and countdown calculations
     │   ├── countdown.test.js      # Countdown boundary and timer tests
-    │   ├── storage.js             # LocalStorage persistence and registration rules
+    │   ├── storage.js             # LocalStorage persistence, bookmarks, and registration rules
     │   └── storage.test.js        # Storage and registration regression tests
     ├── App.jsx                    # Route definitions and layout wrapper
     ├── main.jsx                   # React application entry point
@@ -126,7 +132,7 @@ The application follows a layered client-side React architecture:
 3. **Component Layer (`src/components/`):** Reusable building blocks (`Navbar`, `EventCard`, `EventList`, `RegistrationForm`) handle presentation and local form inputs.
 4. **Data & Service Layer (`src/data/events.js` & `src/services/storage.js`):**
    - `events.js` holds the initial seed data (`sampleEvents`, `EVENT_CATEGORIES`, `sampleRegistrations`).
-   - `storage.js` seeds localStorage on first read, persists organizer-created events and student registrations, corrects and persists legacy capacities above 5,000, checks duplicate registrations and seat availability, and counts booked seats.
+   - `storage.js` seeds localStorage on first read, persists organizer-created events, student registrations, and event bookmarks, removes stale bookmark IDs, corrects and persists legacy capacities above 5,000, checks duplicate registrations and seat availability, and counts booked seats.
 
 ---
 
@@ -142,7 +148,9 @@ The application follows a layered client-side React architecture:
    - Displays the selected event and capacity, validates student details and a quantity of 1 to 8 seats, prevents duplicate/over-capacity bookings, and saves successful registrations. The `/register` route lets students choose an available event.
 5. **My Registrations (`/my-registrations`, `MyRegistrations.jsx`)**
    - Lists persisted bookings with seat quantities and status, and provides a toggleable details panel and an empty state.
-6. **Organizer Dashboard (`/organizer`, `OrganizerDashboard.jsx`)**
+6. **My Bookmarks (`/my-bookmarks`, `MyBookmarks.jsx`)**
+   - Displays saved events, reuses event cards, and allows bookmarks to be removed from the list.
+7. **Organizer Dashboard (`/organizer`, `OrganizerDashboard.jsx`)**
    - Displays live event and registration totals, a per-event capacity summary, and validated forms for creating and editing persistent events. Capacity must be a whole number between 1 and 5,000.
 
 ---
@@ -159,6 +167,7 @@ The application follows a layered client-side React architecture:
 - Prevent registrations for invalid-capacity events and reject bookings that exceed remaining seats.
 - Display capacity, registration, and seat counts with thousands separators.
 - Calculate registration counts and remaining seats from persisted registrations.
+- Bookmark and remove campus events from event cards, event details, and My Bookmarks; bookmark IDs persist in localStorage, are de-duplicated, and stale event IDs are cleaned up.
 - Show empty, invalid-event, and full-event states with navigation options.
 - Display a live days/hours/minutes/seconds countdown for events whose full local start date and time are in the future; started/past events never show a countdown.
 - Interpret event date/time strings in the browser's local timezone because the event schema has no timezone field.
@@ -279,7 +288,8 @@ The codebase is organized so three team members can work in parallel with minima
 Run this manual verification checklist after changes:
 
 1. **Application Boot & Navigation:**
-   - Run `npm run dev` and verify all routes (`/`, `/events`, `/events/evt-1`, `/register/evt-1`, `/my-registrations`, `/organizer`) load without console errors.
+   - Run `npm run dev` and verify all routes (`/`, `/events`, `/events/evt-1`, `/register/evt-1`, `/my-bookmarks`, `/my-registrations`, `/organizer`) load without console errors.
+   - Bookmark an event from its card, verify the state on the event details and My Bookmarks pages, remove it, and refresh to verify persistence.
 2. **Search & Category Filtering:**
    - On `/events`, search for `"Hack"` and confirm matching events appear.
    - Select `"Workshop"` from the category dropdown and verify only Workshop events are shown.

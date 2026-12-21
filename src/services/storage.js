@@ -12,6 +12,8 @@ import { getEventCountdown } from './countdown.js';
 
 export const EVENTS_STORAGE_KEY = 'campus_events_data';
 export const REGISTRATIONS_STORAGE_KEY = 'campus_registrations_data';
+export const BOOKMARKS_STORAGE_KEY = 'campus_event_bookmarks';
+const bookmarkSubscribers = new Set();
 
 function readCollection(key, fallback) {
   let stored;
@@ -152,6 +154,97 @@ export function updateEvent(eventId, updates) {
 
 export function getRegistrations() {
   return readCollection(REGISTRATIONS_STORAGE_KEY, sampleRegistrations);
+}
+
+export function getBookmarkedEventIds() {
+  const storedIds = readCollection(BOOKMARKS_STORAGE_KEY, []);
+  const existingIds = new Set(
+    getEvents()
+      .map((event) => event?.id)
+      .filter((eventId) => typeof eventId === 'string')
+  );
+  const bookmarkIds = [
+    ...new Set(
+      storedIds.filter(
+        (eventId) => typeof eventId === 'string' && existingIds.has(eventId)
+      )
+    ),
+  ];
+
+  if (
+    bookmarkIds.length !== storedIds.length ||
+    bookmarkIds.some((eventId, index) => eventId !== storedIds[index])
+  ) {
+    writeCollection(BOOKMARKS_STORAGE_KEY, bookmarkIds);
+  }
+  return bookmarkIds;
+}
+
+export function getBookmarkedEvents() {
+  const bookmarkedIds = new Set(getBookmarkedEventIds());
+  return getEvents().filter((event) => bookmarkedIds.has(event.id));
+}
+
+export function addBookmark(eventId) {
+  if (typeof eventId !== 'string' || !eventId.trim()) {
+    return { success: false, message: 'A valid event is required to add a bookmark.' };
+  }
+
+  const event = getEventById(eventId);
+  if (!event) {
+    return { success: false, message: 'This event could not be found.' };
+  }
+
+  const bookmarkIds = getBookmarkedEventIds();
+  if (bookmarkIds.includes(event.id)) {
+    return { success: true, bookmarked: true, message: 'Event is already bookmarked.' };
+  }
+
+  const updatedIds = [...bookmarkIds, event.id];
+  if (!writeCollection(BOOKMARKS_STORAGE_KEY, updatedIds)) {
+    return { success: false, message: 'Unable to save bookmarks in browser storage.' };
+  }
+  notifyBookmarkSubscribers();
+  return { success: true, bookmarked: true, message: 'Event bookmarked.' };
+}
+
+export function removeBookmark(eventId) {
+  if (typeof eventId !== 'string' || !eventId.trim()) {
+    return { success: false, message: 'A valid event is required to remove a bookmark.' };
+  }
+
+  const bookmarkIds = getBookmarkedEventIds();
+  if (!bookmarkIds.includes(eventId)) {
+    return { success: true, bookmarked: false, message: 'Event is not bookmarked.' };
+  }
+
+  const updatedIds = bookmarkIds.filter((savedId) => savedId !== eventId);
+  if (!writeCollection(BOOKMARKS_STORAGE_KEY, updatedIds)) {
+    return { success: false, message: 'Unable to save bookmarks in browser storage.' };
+  }
+  notifyBookmarkSubscribers();
+  return { success: true, bookmarked: false, message: 'Bookmark removed.' };
+}
+
+export function subscribeToBookmarks(listener) {
+  bookmarkSubscribers.add(listener);
+  const handleStorage = (event) => {
+    if (event.key === BOOKMARKS_STORAGE_KEY) listener();
+  };
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('storage', handleStorage);
+  }
+
+  return () => {
+    bookmarkSubscribers.delete(listener);
+    if (typeof window !== 'undefined' && window.removeEventListener) {
+      window.removeEventListener('storage', handleStorage);
+    }
+  };
+}
+
+function notifyBookmarkSubscribers() {
+  bookmarkSubscribers.forEach((listener) => listener());
 }
 
 export function isDuplicateRegistration(eventId, email, rollNumber) {
