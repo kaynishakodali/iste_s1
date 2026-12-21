@@ -5,15 +5,33 @@ import { getEventById, getEvents } from '../services/storage';
 function Register() {
   const { id } = useParams();
   const events = getEvents();
-  const event = id ? getEventById(id) : events[0];
+  const event = id ? getEventById(id) : null;
 
-  // TODO (Team Member 2): Handle invalid event ID error state and support selecting an event if visited via /register directly
   if (!event) {
     return (
       <div className="page-container">
         <h1>Event Registration</h1>
-        <p>Selected event was not found.</p>
-        <Link to="/events">Browse Events</Link>
+        {id ? (
+          <>
+            <p>Selected event was not found.</p>
+            <Link to="/events" className="btn-primary">Browse Events</Link>
+          </>
+        ) : (
+          <>
+            <p>Select an event to register:</p>
+            {events.length === 0 ? (
+              <Link to="/events" className="btn-primary">Browse Events</Link>
+            ) : (
+              <div className="event-picker">
+                {events.map((item) => (
+                  <Link key={item.id} to={`/register/${item.id}`} className="btn-secondary">
+                    {item.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </>
+        )}
       </div>
     );
   }

@@ -6,20 +6,19 @@ function EventDetails() {
   const { id } = useParams();
   const event = getEventById(id);
 
-  // TODO (Team Member 1 / Team Member 2): Improve error state UI when event ID does not exist
   if (!event) {
     return (
-      <div className="page-container">
-        <h1>Event Not Found</h1>
-        <p>The requested event could not be located.</p>
-        <Link to="/events">Back to Browse Events</Link>
+      <div className="page-container empty-state">
+        <h1>Event not found</h1>
+        <p>The event ID in the link does not exist.</p>
+        <Link to="/events" className="btn-primary">Back to Browse Events</Link>
       </div>
     );
   }
 
-  // TODO (Team Member 2): Compute dynamic registration count and remaining seats from LocalStorage
-  const sampleRegistrationCount = getEventRegistrationCount(event.id);
-  const availableSeatsPlaceholder = event.capacity - sampleRegistrationCount;
+  const registrationCount = getEventRegistrationCount(event.id);
+  const remainingSeats = Math.max(0, event.capacity - registrationCount);
+  const isFull = remainingSeats === 0;
 
   return (
     <div className="page-container">
@@ -49,16 +48,19 @@ function EventDetails() {
             <Users size={16} /> <strong>Capacity:</strong> {event.capacity} seats
           </p>
           <p>
-            <strong>Registration Info (Sample):</strong> {sampleRegistrationCount} registered /{' '}
-            {availableSeatsPlaceholder} seats remaining (static placeholder)
+            <strong>Registration Info:</strong> {registrationCount} registered /{' '}
+            {remainingSeats} seats remaining
           </p>
         </div>
 
-        {/* TODO (Team Member 2): Disable registration button if event is full or user is already registered */}
         <div className="details-actions">
-          <Link to={`/register/${event.id}`} className="btn-primary">
-            Register for Event
-          </Link>
+          {isFull ? (
+            <button type="button" className="btn-primary" disabled>Event Full</button>
+          ) : (
+            <Link to={`/register/${event.id}`} className="btn-primary">
+              Register for Event
+            </Link>
+          )}
         </div>
       </div>
     </div>

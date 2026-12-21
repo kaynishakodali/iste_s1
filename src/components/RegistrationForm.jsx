@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { saveRegistration } from '../services/storage';
 
 function RegistrationForm({ event }) {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     studentName: '',
     email: '',
@@ -9,6 +12,7 @@ function RegistrationForm({ event }) {
     yearOfStudy: '1st Year',
   });
 
+  const [errors, setErrors] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
 
   const handleChange = (e) => {
@@ -18,24 +22,37 @@ function RegistrationForm({ event }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const nextErrors = {};
+    if (!formData.studentName.trim()) nextErrors.studentName = 'Student name is required.';
+    if (!formData.email.trim()) nextErrors.email = 'Student email is required.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      nextErrors.email = 'Enter a valid email address.';
+    }
+    if (!formData.rollNumber.trim()) nextErrors.rollNumber = 'Roll number is required.';
+    if (!formData.department.trim()) nextErrors.department = 'Department is required.';
 
-    // TODO (Team Member 2): Validate required fields, email format, and roll number format.
-    // TODO (Team Member 2): Check for duplicate registration using isDuplicateRegistration().
-    // TODO (Team Member 2): Save registration via saveRegistration() to LocalStorage.
-    // TODO (Team Member 2): Redirect to /my-registrations or display confirmed registration receipt.
+    setErrors(nextErrors);
+    setStatusMessage('');
+    if (Object.keys(nextErrors).length > 0) return;
 
-    console.log('Placeholder registration form submitted:', {
-      eventId: event?.id,
-      ...formData,
+    const result = saveRegistration({
+      eventId: event.id,
+      studentName: formData.studentName.trim(),
+      email: formData.email.trim(),
+      rollNumber: formData.rollNumber.trim(),
+      department: formData.department.trim(),
+      yearOfStudy: formData.yearOfStudy,
     });
 
-    setStatusMessage(
-      'Placeholder submission triggered. Registration saving and validation are not implemented yet.'
-    );
+    if (!result.success) {
+      setStatusMessage(result.message);
+      return;
+    }
+    navigate('/my-registrations');
   };
 
   return (
-    <form className="basic-form" onSubmit={handleSubmit}>
+    <form className="basic-form" onSubmit={handleSubmit} noValidate>
       <div className="form-group">
         <label htmlFor="studentName">Student Name</label>
         <input
@@ -46,6 +63,7 @@ function RegistrationForm({ event }) {
           onChange={handleChange}
           placeholder="Enter full name"
         />
+        {errors.studentName && <span className="field-error">{errors.studentName}</span>}
       </div>
 
       <div className="form-group">
@@ -58,6 +76,7 @@ function RegistrationForm({ event }) {
           onChange={handleChange}
           placeholder="student@college.edu"
         />
+        {errors.email && <span className="field-error">{errors.email}</span>}
       </div>
 
       <div className="form-group">
@@ -70,6 +89,7 @@ function RegistrationForm({ event }) {
           onChange={handleChange}
           placeholder="e.g., CS2024001"
         />
+        {errors.rollNumber && <span className="field-error">{errors.rollNumber}</span>}
       </div>
 
       <div className="form-group">
@@ -82,6 +102,7 @@ function RegistrationForm({ event }) {
           onChange={handleChange}
           placeholder="e.g., Computer Science"
         />
+        {errors.department && <span className="field-error">{errors.department}</span>}
       </div>
 
       <div className="form-group">
@@ -103,7 +124,7 @@ function RegistrationForm({ event }) {
         Submit Registration
       </button>
 
-      {statusMessage && <p className="placeholder-notice">{statusMessage}</p>}
+      {statusMessage && <p className="error-notice" role="alert">{statusMessage}</p>}
     </form>
   );
 }

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { getRegistrations } from '../services/storage';
 
 function MyRegistrations() {
-  // TODO (Team Member 2): Read real persisted registrations from LocalStorage instead of sample data
   const registrations = getRegistrations();
   const [selectedRegistration, setSelectedRegistration] = useState(null);
 
@@ -12,9 +11,12 @@ function MyRegistrations() {
       <h1>My Registrations</h1>
       <p>View your registered campus events and registration status.</p>
 
-      {/* TODO (Team Member 2): Add empty state UI when the student has zero registrations */}
       {registrations.length === 0 ? (
-        <p>You have not registered for any events yet.</p>
+        <div className="empty-state">
+          <h3>No registrations yet</h3>
+          <p>You have not registered for any events yet.</p>
+          <Link to="/events" className="btn-primary">Browse Events</Link>
+        </div>
       ) : (
         <div className="registrations-list">
           {registrations.map((reg) => (
