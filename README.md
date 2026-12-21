@@ -1,10 +1,8 @@
-# Campus Event Management System — RepoRevive Starter Project
+# Campus Event Management System
 
 ## 1. Project Introduction
 
-The **Campus Event Management System** is a centralized React web application starter repository built for the **RepoRevive 90-minute development challenge**.
-
-This starter repository provides the foundational routing, page skeletons, sample college event data, and stubbed service functions. Several core features are intentionally left incomplete with `TODO` comments so participants can collaborate and implement them within the 90-minute sprint.
+The **Campus Event Management System** is a React web application for browsing campus events, registering students, and managing events as an organizer. Events and registrations are persisted in the browser with `localStorage`; no backend service is required.
 
 ---
 
@@ -37,7 +35,7 @@ College event information is currently scattered across WhatsApp groups, social 
 - **React** (UI components and state management)
 - **Vite** (Development server and production bundler)
 - **JavaScript (ES6+)**
-- **CSS** (Minimal starter stylesheet in `src/index.css`)
+- **CSS** (Responsive layouts and form/table styling in `src/index.css`)
 - **React Router (`react-router-dom`)** (Client-side multi-page navigation)
 - **LocalStorage** (Browser-based data persistence)
 - **Lucide React (`lucide-react`)** (Lightweight UI icons)
@@ -55,8 +53,8 @@ No backend or external API is required.
 ### Setup Steps
 1. Clone or open the repository directory:
    ```bash
-   git clone https://github.com/bhanu-teja1977/Campus-Event-Management.git
-   cd Campus-Event-Management
+   git clone https://github.com/kaynishakodali/iste_s1.git
+   cd iste_s1
    ```
 2. Install project dependencies:
    ```bash
@@ -78,6 +76,7 @@ No backend or external API is required.
 | `npm run dev` | Start the Vite development server with hot reload |
 | `npm run build` | Build the production bundle into `dist/` |
 | `npm run preview` | Preview the production build locally |
+| `npm test` | Run the storage and registration service tests |
 
 ---
 
@@ -93,7 +92,7 @@ No backend or external API is required.
     │   ├── EventCard.jsx          # Basic event card display
     │   ├── EventList.jsx          # Renders grid of EventCard items
     │   ├── Navbar.jsx             # Top navigation bar
-    │   └── RegistrationForm.jsx   # Student registration form (placeholder submit)
+    │   └── RegistrationForm.jsx   # Validated student registration form
     ├── data/
     │   └── events.js              # Sample college events, categories, and sample registrations
     ├── pages/
@@ -104,10 +103,11 @@ No backend or external API is required.
     │   ├── OrganizerDashboard.jsx # Event stats, registration summary table, and create-event form
     │   └── Register.jsx           # Event registration page wrapper
     ├── services/
-    │   └── storage.js             # LocalStorage helper stubs and TODOs
+    │   ├── storage.js             # LocalStorage persistence and registration rules
+    │   └── storage.test.js        # Storage and registration regression tests
     ├── App.jsx                    # Route definitions and layout wrapper
     ├── main.jsx                   # React application entry point
-    └── index.css                  # Minimal starter CSS
+    └── index.css                  # Responsive application styles
 ```
 
 ---
@@ -121,41 +121,36 @@ The application follows a layered client-side React architecture:
 3. **Component Layer (`src/components/`):** Reusable building blocks (`Navbar`, `EventCard`, `EventList`, `RegistrationForm`) handle presentation and local form inputs.
 4. **Data & Service Layer (`src/data/events.js` & `src/services/storage.js`):**
    - `events.js` holds the initial seed data (`sampleEvents`, `EVENT_CATEGORIES`, `sampleRegistrations`).
-   - `storage.js` serves as the single data access layer. Currently, its functions return static sample data or placeholder responses. Participants should implement `localStorage` read/write operations in `storage.js` so all pages stay synchronized.
+   - `storage.js` seeds localStorage on first read, persists organizer-created events and student registrations, checks duplicate registrations and capacity, and calculates registration counts.
 
 ---
 
 ## 10. Description of Every Page
 
 1. **Home Dashboard (`/`, `Home.jsx`)**
-   - Displays the application name, introductory summary, quick navigation links, sample event categories, and a preview of upcoming event cards.
+   - Displays the application introduction, quick navigation links, category links, and the three most recently added events.
 2. **Browse Events (`/events`, `BrowseEvents.jsx`)**
-   - Displays all campus events using `EventList` along with a search input and category dropdown. Currently, search and category filters are not wired up.
+   - Displays all campus events with live search across title, description, venue, and organizer, plus a category filter that can be combined with search.
 3. **Event Details (`/events/:id`, `EventDetails.jsx`)**
-   - Displays the selected event's full description, category, date, time, venue, organizer, capacity, static sample registration counts, and a link to register.
+   - Displays event details and live registered/remaining seat counts. Registration is disabled when the event is full; unknown event IDs show a recovery link.
 4. **Event Registration (`/register/:id` and `/register`, `Register.jsx`)**
-   - Displays a summary of the selected event and renders `RegistrationForm` with fields for student name, email, roll number, department, and year of study.
+   - Displays the selected event, validates student details, prevents duplicate/full registrations, and saves successful registrations. The `/register` route lets students choose an available event.
 5. **My Registrations (`/my-registrations`, `MyRegistrations.jsx`)**
-   - Lists student registrations (currently seeded from `sampleRegistrations`), displays registration status, and provides a toggleable registration details panel.
+   - Lists persisted registrations, displays status, and provides a toggleable details panel and an empty state.
 6. **Organizer Dashboard (`/organizer`, `OrganizerDashboard.jsx`)**
-   - Displays total sample events, total sample registrations, a summary table of events with registration counts and capacity, and a starter form layout for creating a new event.
+   - Displays live event and registration totals, a per-event capacity summary, and a validated form for creating persistent events.
 
 ---
 
-## 11. Initial Features to Implement
+## 11. Implemented Features
 
-Participants must complete the following incomplete functionalities marked with `TODO` comments in the codebase:
-
-1. **Search Functionality (`BrowseEvents.jsx`):** Filter events dynamically by title, description, venue, or organizer as the user types in the search input.
-2. **Category Filtering (`BrowseEvents.jsx`, `Home.jsx`):** Filter events based on the selected category dropdown, and optionally support clicking a category on Home to navigate to a pre-filtered Browse Events view.
-3. **Event Registration Submission (`RegistrationForm.jsx`):** Process form submissions cleanly, update state, and display a confirmation state or navigate to `/my-registrations`.
-4. **Registration Persistence (`storage.js`, `MyRegistrations.jsx`):** Store and load registrations using `localStorage` (`REGISTRATIONS_STORAGE_KEY`) so registrations survive page reloads.
-5. **Duplicate Registration Prevention (`storage.js`, `RegistrationForm.jsx`):** Prevent a student (matching email or roll number) from registering twice for the same event, and prevent registration when an event is full.
-6. **Dynamic Registration Counts (`storage.js`, `EventDetails.jsx`, `OrganizerDashboard.jsx`):** Calculate registered seats and remaining capacity dynamically from persisted registrations instead of static sample values.
-7. **Organizer Event Creation (`storage.js`, `OrganizerDashboard.jsx`):** Save newly created events to `localStorage` (`EVENTS_STORAGE_KEY`), initialize storage with `sampleEvents` on first load, and update the UI immediately.
-8. **Form Validation (`RegistrationForm.jsx`, `OrganizerDashboard.jsx`):** Validate required inputs, email formatting, roll number presence, valid dates, and positive numeric capacities with clear inline error messages.
-9. **Empty and Error States (`EventList.jsx`, `EventDetails.jsx`, `Register.jsx`, `MyRegistrations.jsx`):** Display helpful messages and recovery links when searches return zero matches, an event ID is invalid, or no registrations exist.
-10. **Complete Responsive Styling (`index.css`, `Navbar.jsx`):** Make all grids, tables, forms, and navigation responsive for mobile, tablet, and desktop viewports, and improve overall visual polish.
+- Search events by title, description, venue, or organizer, and combine search with category filters.
+- Seed and persist events and registrations in browser localStorage.
+- Validate student registration fields, reject duplicate email/roll-number registrations for the same event, and enforce event capacity.
+- Create events with required-field, calendar-date, and positive-integer capacity validation.
+- Calculate registration counts and remaining seats from persisted registrations.
+- Show empty, invalid-event, and full-event states with navigation options.
+- Support responsive event grids, navigation, forms, and horizontally scrollable dashboard tables.
 
 ---
 
@@ -233,13 +228,9 @@ Supported categories (`EVENT_CATEGORIES`):
 
 ---
 
-## 16. Suggested Development Order
+## 16. Verification
 
-1. **Data Persistence Layer (`src/services/storage.js`):** Implement `localStorage` initialization, reading, and writing for both events and registrations.
-2. **Browse & Filter (`BrowseEvents.jsx`, `EventList.jsx`, `EventCard.jsx`):** Connect search and category filtering and add empty states.
-3. **Registration Flow (`RegistrationForm.jsx`, `Register.jsx`, `MyRegistrations.jsx`, `EventDetails.jsx`):** Implement validation, duplicate prevention, persistence, and dynamic seat counts.
-4. **Organizer Flow (`OrganizerDashboard.jsx`):** Connect event creation persistence, form validation, and live registration counts.
-5. **UI & Responsive Polish (`index.css`, `Navbar.jsx`):** Add mobile navigation, responsive grid/table styles, and clear error/success states.
+Run `npm test` for storage and registration regression tests, then `npm run build` to verify the production bundle. The manual browser checklist in Section 18 covers route navigation, filtering, registration, organizer event creation, persistence, and responsive layouts.
 
 ---
 
@@ -273,7 +264,7 @@ The codebase is organized so three team members can work in parallel with minima
 
 ## 18. Testing Instructions
 
-Run the following manual verification checklist after implementing features:
+Run this manual verification checklist after changes:
 
 1. **Application Boot & Navigation:**
    - Run `npm run dev` and verify all routes (`/`, `/events`, `/events/evt-1`, `/register/evt-1`, `/my-registrations`, `/organizer`) load without console errors.
@@ -289,5 +280,6 @@ Run the following manual verification checklist after implementing features:
    - Submit an incomplete event form on `/organizer` and confirm validation errors appear.
    - Create a valid event, refresh the browser, and verify the new event appears in the Organizer table and on `/events`.
 5. **Production Build & Responsiveness:**
+   - Run `npm test` and ensure all tests pass.
    - Run `npm run build` and ensure it completes with zero errors.
    - Inspect all pages at mobile (`375px`) and desktop (`1280px`) widths using browser DevTools.
