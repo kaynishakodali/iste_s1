@@ -1,11 +1,21 @@
 import { Link, useParams } from 'react-router-dom';
 import RegistrationForm from '../components/RegistrationForm';
-import { getEventById, getEvents } from '../services/storage';
+import {
+  getEventById,
+  getEventRegistrationCount,
+  getEvents,
+} from '../services/storage';
 
 function Register() {
   const { id } = useParams();
   const events = getEvents();
   const event = id ? getEventById(id) : null;
+  const isFull = event
+    ? getEventRegistrationCount(event.id) >= event.capacity
+    : false;
+  const availableEvents = events.filter(
+    (item) => getEventRegistrationCount(item.id) < item.capacity
+  );
 
   if (!event) {
     return (
@@ -23,11 +33,15 @@ function Register() {
               <Link to="/events" className="btn-primary">Browse Events</Link>
             ) : (
               <div className="event-picker">
-                {events.map((item) => (
-                  <Link key={item.id} to={`/register/${item.id}`} className="btn-secondary">
-                    {item.title}
-                  </Link>
-                ))}
+                {availableEvents.length === 0 ? (
+                  <p>All events are currently full. <Link to="/events">Browse event details</Link></p>
+                ) : (
+                  availableEvents.map((item) => (
+                    <Link key={item.id} to={`/register/${item.id}`} className="btn-secondary">
+                      {item.title}
+                    </Link>
+                  ))
+                )}
               </div>
             )}
           </>
@@ -53,7 +67,15 @@ function Register() {
         </p>
       </div>
 
-      <RegistrationForm event={event} />
+      {isFull ? (
+        <div className="empty-state" role="status">
+          <h2>Event full</h2>
+          <p>Registration is closed because this event has reached its capacity.</p>
+          <Link to="/events" className="btn-primary">Browse other events</Link>
+        </div>
+      ) : (
+        <RegistrationForm event={event} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,3 @@
-/* Intentionally basic starter CSS for RepoRevive 90-minute challenge.
-   TODO (Team Member 3): Improve responsive styling for mobile/tablet breakpoints,
-   enhance typography, spacing, empty/error states, and card visual polish. */
-
 * {
   box-sizing: border-box;
 }
@@ -306,14 +302,6 @@ a:hover {
   padding: 8px;
   border: 1px solid #9ca3af;
   font-size: 0.95rem;
-}
-
-.placeholder-notice {
-  margin-top: 12px;
-  padding: 10px;
-  background-color: #fef3c7;
-  border: 1px solid #f59e0b;
-  font-size: 0.9rem;
 }
 
 .field-error,

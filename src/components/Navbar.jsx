@@ -10,7 +10,6 @@ function Navbar() {
           <span>Campus Event Management System</span>
         </NavLink>
 
-        {/* TODO (Team Member 3): Add active route highlighting and responsive mobile navigation menu */}
         <nav className="navbar-links">
           <NavLink to="/" end>Home</NavLink>
           <NavLink to="/events">Browse Events</NavLink>

@@ -1,29 +1,59 @@
-import { sampleEvents, sampleRegistrations } from '../data/events';
+import { sampleEvents, sampleRegistrations } from '../data/events.js';
 
 export const EVENTS_STORAGE_KEY = 'campus_events_data';
 export const REGISTRATIONS_STORAGE_KEY = 'campus_registrations_data';
 
 function readCollection(key, fallback) {
+  let stored;
   try {
-    const stored = window.localStorage.getItem(key);
-    if (stored === null) {
-      window.localStorage.setItem(key, JSON.stringify(fallback));
-      return fallback;
-    }
-    const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : fallback;
-  } catch {
+    stored = window.localStorage.getItem(key);
+  } catch (error) {
+    console.error(`Unable to read ${key} from browser storage.`, error);
     return fallback;
   }
+
+  if (stored === null) {
+    writeCollection(key, fallback);
+    return fallback;
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(stored);
+  } catch (error) {
+    console.error(`Stored ${key} data is not valid JSON. Restoring sample data.`, error);
+    writeCollection(key, fallback);
+    return fallback;
+  }
+
+  if (!Array.isArray(parsed)) {
+    console.error(`Stored ${key} data is not a list. Restoring sample data.`);
+    writeCollection(key, fallback);
+    return fallback;
+  }
+  return parsed;
 }
 
 function writeCollection(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
     return true;
-  } catch {
+  } catch (error) {
+    console.error(`Unable to write ${key} to browser storage.`, error);
     return false;
   }
+}
+
+function createUniqueId(prefix, records) {
+  const existingIds = new Set(records.map((record) => record.id));
+  const timestamp = Date.now();
+  let suffix = 0;
+  let id = `${prefix}-${timestamp}`;
+  while (existingIds.has(id)) {
+    suffix += 1;
+    id = `${prefix}-${timestamp}-${suffix}`;
+  }
+  return id;
 }
 
 export function getEvents() {
@@ -39,7 +69,7 @@ export function saveEvent(newEvent) {
   const events = getEvents();
   const event = {
     ...newEvent,
-    id: `evt-${Date.now()}`,
+    id: createUniqueId('evt', events),
     capacity: Number(newEvent.capacity),
   };
 
@@ -82,16 +112,16 @@ export function saveRegistration(registrationData) {
     };
   }
 
+  const registrations = getRegistrations();
   const registration = {
     ...registrationData,
-    id: `reg-${Date.now()}`,
+    id: createUniqueId('reg', registrations),
     eventTitle: event.title,
     eventDate: event.date,
     eventVenue: event.venue,
     status: 'Registered',
     registeredAt: new Date().toISOString(),
   };
-  const registrations = getRegistrations();
   if (!writeCollection(REGISTRATIONS_STORAGE_KEY, [...registrations, registration])) {
     return { success: false, message: 'Unable to save the registration in browser storage.' };
   }

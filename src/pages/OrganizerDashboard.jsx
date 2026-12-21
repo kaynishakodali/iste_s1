@@ -39,8 +39,15 @@ function OrganizerDashboard() {
     });
     if (!newEvent.date) {
       nextErrors.date = 'Event date is required.';
-    } else if (Number.isNaN(Date.parse(`${newEvent.date}T00:00:00`))) {
-      nextErrors.date = 'Enter a valid date.';
+    } else {
+      const parsedDate = new Date(`${newEvent.date}T00:00:00Z`);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(newEvent.date) ||
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== newEvent.date
+      ) {
+        nextErrors.date = 'Enter a valid date.';
+      }
     }
     const capacity = Number(newEvent.capacity);
     if (!newEvent.capacity || !Number.isInteger(capacity) || capacity <= 0) {
@@ -52,7 +59,16 @@ function OrganizerDashboard() {
     setFormSuccess(false);
     if (Object.keys(nextErrors).length > 0) return;
 
-    const result = saveEvent({ ...newEvent, capacity });
+    const result = saveEvent({
+      title: newEvent.title.trim(),
+      description: newEvent.description.trim(),
+      category: newEvent.category,
+      date: newEvent.date,
+      time: newEvent.time.trim(),
+      venue: newEvent.venue.trim(),
+      organizer: newEvent.organizer.trim(),
+      capacity,
+    });
     if (!result.success) {
       setFormNotice(result.message);
       return;
@@ -123,7 +139,7 @@ function OrganizerDashboard() {
       {/* Basic Event Creation Form Layout */}
       <section className="section-block">
         <h2>Create New Event</h2>
-        <form className="basic-form" onSubmit={handleCreateEvent}>
+        <form className="basic-form" onSubmit={handleCreateEvent} noValidate>
           <div className="form-group">
             <label htmlFor="title">Event Title</label>
             <input

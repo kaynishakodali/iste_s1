@@ -118,7 +118,7 @@ export const sampleEvents = [
   },
 ];
 
-// Placeholder registration records used before LocalStorage persistence is implemented
+// Seed registrations provide initial demo data for a new browser profile.
 export const sampleRegistrations = [
   {
     id: 'reg-101',
